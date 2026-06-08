@@ -85,12 +85,24 @@ export default function CalculatorPage({ calculator }: { calculator: Calculator 
           {calculator.inputs?.map((inp) => (
             <div key={inp.key} className="mb-3">
               <label className="block text-sm text-gray-700 mb-1">{inp.label}</label>
-              <input
-                className="w-full border rounded p-2"
-                value={inputs[inp.key] || ''}
-                onChange={(e) => onChange(inp.key, e.target.value)}
-                placeholder={inp.placeholder || ''}
-              />
+              {inp.type === 'select' ? (
+                <select
+                  className="w-full border rounded p-2 bg-white"
+                  value={inputs[inp.key] || inp.options?.[0] || ''}
+                  onChange={(e) => onChange(inp.key, e.target.value)}
+                >
+                  {inp.options?.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="w-full border rounded p-2"
+                  value={inputs[inp.key] || ''}
+                  onChange={(e) => onChange(inp.key, e.target.value)}
+                  placeholder={inp.placeholder || ''}
+                />
+              )}
             </div>
           ))}
 
@@ -108,24 +120,40 @@ export default function CalculatorPage({ calculator }: { calculator: Calculator 
 
           <div className="mt-3">
             {result ? (
-              <div>
-                {/* Primary summary box */}
-                <div className="bg-blue-50 p-4 rounded mb-3">
-                  <div className="text-xs text-gray-600">요약</div>
-                  <div className="text-2xl font-bold mt-1">
-                    {result.westernAge !== undefined && `${result.westernAge}세`}
-                    {result.koreanAge !== undefined && ` ${result.koreanAge}세(한국식)`}
-                    {result.monthly !== undefined && `${formatCurrency(result.monthly)}/월`}
-                    {result.finalPrice !== undefined && `${formatCurrency(result.finalPrice)}`}
-                    {result.perUnit !== undefined && `${formatCurrency(result.perUnit)} / 개`}
-                    {!result.westernAge && !result.monthly && !result.finalPrice && !result.perUnit && (
-                      <span className="text-sm text-gray-700">기본 결과가 생성되었습니다.</span>
-                    )}
+              result.error ? (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded text-sm">{result.error}</div>
+              ) : (
+                <div>
+                  <div className="bg-blue-50 p-4 rounded mb-3">
+                    <div className="text-xs text-gray-600">요약</div>
+                    <div className="text-xl font-bold mt-1">
+                      {result.westernAge !== undefined && `만 ${result.westernAge}세`}
+                      {result.koreanAge !== undefined && ` / 한국식 ${result.koreanAge}세`}
+                      {result.monthly !== undefined && `${formatCurrency(result.monthly)} / 월`}
+                      {result.finalPrice !== undefined && `최종가 ${formatCurrency(result.finalPrice)}`}
+                      {result.perUnit !== undefined && `개당 ${formatCurrency(result.perUnit)}`}
+                      {result.pyung !== undefined && `${result.pyung.toFixed(2)}평 / ${result.sqm?.toFixed(2)}㎡`}
+                      {result.vatAmount !== undefined && `부가세 ${formatCurrency(result.vatAmount)}`}
+                      {result.days !== undefined && result.dday !== undefined && `D${result.dday > 0 ? '-' : '+'}${Math.abs(result.dday)} (${formatNumber(result.days)}일)`}
+                      {result.days !== undefined && result.dday === undefined && `${formatNumber(result.days)}일`}
+                      {result.date !== undefined && `${result.date}`}
+                      {result.message !== undefined && result.message}
+                      {/* fallback */}
+                      {result.westernAge === undefined && result.monthly === undefined && result.finalPrice === undefined && result.perUnit === undefined && result.pyung === undefined && result.vatAmount === undefined && result.days === undefined && result.date === undefined && result.message === undefined && (
+                        <span className="text-sm font-normal text-gray-700">계산 완료</span>
+                      )}
+                    </div>
                   </div>
+                  <dl className="text-sm text-gray-700 space-y-1">
+                    {Object.entries(result).map(([k, v]) => (
+                      <div key={k} className="flex gap-2">
+                        <dt className="text-gray-500 shrink-0">{k}</dt>
+                        <dd className="font-medium">{typeof v === 'number' ? formatNumber(v) : String(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-
-                <pre className="whitespace-pre-wrap text-sm text-gray-700">{JSON.stringify(result, null, 2)}</pre>
-              </div>
+              )
             ) : (
               <div className="text-gray-500">입력 후 계산하기를 눌러 결과를 확인하세요.</div>
             )}
